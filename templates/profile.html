@@ -1,0 +1,50 @@
+{% extends "layout.html" %}
+
+{% block title %}
+Profile
+{% endblock %}
+
+{% block main %}
+<h2>Profile</h2>
+<br>
+
+<!-- Profile Card -->
+<div class="card mx-auto mb-3" style="max-width:600px">
+  <div class="card-header">
+    <h5 class="mb-0">Profile</h5>
+  </div>
+  <div class="card-body text-start">
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><strong>Username</strong><br><small class="text-muted">{{ user.username }}</small></span>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><strong>Email</strong><br><small class="text-muted">{{ user.email }}</small></span>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><strong>Member since</strong><br><small class="text-muted">{{ member_since or '&mdash;' }}</small></span>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><strong>Vehicles in garage</strong><br><small class="text-muted">{{ vehicle_count }}</small></span>
+      </li>
+    </ul>
+
+    <hr>
+
+    <form action="{{ url_for('profile_update') }}" method="post">
+      <div class="mb-3">
+        <label for="display_name" class="form-label">Display name</label>
+        <input id="display_name" name="display_name" class="form-control" maxlength="100"
+               value="{{ user.display_name or '' }}" placeholder="What you'd like to be called">
+      </div>
+      <div class="mb-3">
+        <label for="bio" class="form-label">Bio</label>
+        <textarea id="bio" name="bio" class="form-control" rows="3" maxlength="1000"
+                  placeholder="A short bio (optional)">{{ user.bio or '' }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Profile</button>
+      <a href="{{ url_for('settings') }}" class="btn btn-outline-secondary">Back to Settings</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

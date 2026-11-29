@@ -10,7 +10,9 @@ CREATE TABLE users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     last_login TIMESTAMP,
     is_active BOOLEAN DEFAULT TRUE,
-    role TEXT CHECK (role IN ('user', 'admin')) DEFAULT 'user'
+    role TEXT CHECK (role IN ('user', 'admin')) DEFAULT 'user',
+    display_name VARCHAR(100),
+    bio TEXT
 );
 
 

@@ -197,7 +197,8 @@ if not tables:
         logger.error("Error initializing database: %s", e)
         exit(1)
 
-for column in ["two_factor_secret", "two_factor_enabled", "recovery_codes", "oidc_enabled"]:
+for column in ["two_factor_secret", "two_factor_enabled", "recovery_codes", "oidc_enabled",
+               "display_name", "bio"]:
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
     except Exception:
@@ -513,6 +514,7 @@ ACTION_LABELS = {
     "account.oidc_toggle": "Authentik login toggled",
     "account.mfa_enrolled": "Two-factor authentication enabled",
     "account.mfa_disabled": "Two-factor authentication disabled",
+    "profile.update": "Profile updated",
 }
 
 
@@ -2616,6 +2618,52 @@ def settings():
         api_tokens=api_tokens,
         audit_entries=audit_entries,
     )
+
+
+@login_required
+def _profile_user():
+    return db.execute("SELECT * FROM users WHERE id = ?", session["user_id"])[0]
+
+
+@app.route("/profile", methods=["GET"])
+@login_required
+def profile():
+    """Profile page: view + edit your display name and short bio."""
+    user = _profile_user()
+    member_since = (user.get("created_at") or "")[:10]
+    # Bones for later: vehicle count + log entries give the page a bit of life
+    # without pulling heavy data.
+    vehicle_count = db.execute(
+        "SELECT COUNT(*) AS n FROM vehicles WHERE user_id = ?", user["id"])[0]["n"]
+    return render_template(
+        "profile.html",
+        user=user,
+        member_since=member_since,
+        vehicle_count=vehicle_count,
+    )
+
+
+@app.route("/profile", methods=["POST"])
+@login_required
+def profile_update():
+    """Save display name and bio. Kept deliberately small — extend fields later."""
+    user = _profile_user()
+    display_name = (request.form.get("display_name") or "").strip()[:100]
+    bio = (request.form.get("bio") or "").strip()[:1000]
+
+    db.execute(
+        "UPDATE users SET display_name = ?, bio = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        display_name or None, bio or None, user["id"],
+    )
+    record_audit(
+        "profile.update",
+        entity_type="user",
+        entity_id=user["id"],
+        details={"display_name": display_name or None, "bio": bio or None},
+        user_id=user["id"],
+    )
+    flash("Profile updated.", "success")
+    return redirect(url_for("profile"))
 
 
 @app.route("/account")
